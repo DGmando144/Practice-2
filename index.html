@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Practice! 2.0 — Foundation V1.31</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Practice! 2.0 — Foundation V1.31.1</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#17243a;font:16px system-ui,sans-serif}main{max-width:720px;margin:16px auto;background:white;border-radius:14px;padding:20px}h1{margin:0}small{color:#52647b}button,input{font:inherit;border-radius:8px;padding:12px}button{background:#1764bb;border:0;color:white;cursor:pointer;min-height:44px}button:disabled{opacity:.45}input{border:1px solid #aab8c8;width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.full{width:100%;margin:8px 0}.folder{display:block;width:100%;text-align:left;background:#f0f4f9;color:#17243a;margin:5px 0}.secondary{background:#e4eaf2;color:#17243a}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f4f9;padding:12px;border-radius:8px;max-height:240px;overflow:auto}#path{overflow-wrap:anywhere;font-weight:600}#status{font-weight:600}section{border-top:1px solid #dbe3ed;margin-top:20px;padding-top:16px}label{display:block;margin:10px 0 6px} @media(max-width:740px){main{margin:8px;padding:16px}}
 
 .current-folder{background:#f0f4f9;border:1px solid #dbe3ed;border-radius:12px;padding:18px 12px;text-align:center;margin:12px 0}.current-folder svg{display:block;width:76px;height:60px;margin:0 auto 6px}.current-folder h2{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:4px 0;overflow-wrap:anywhere}.current-folder small{display:block}#path{font-size:13px;font-weight:400;color:#52647b;margin:8px 0 14px;overflow-wrap:anywhere}#select{white-space:normal;overflow-wrap:anywhere}
@@ -967,4 +967,36 @@ const storageMore31=document.createElement('details');storageMore31.className='s
 const css31=document.createElement('style');css31.textContent=`.importHead31{display:flex;align-items:center;justify-content:space-between;background:#A2C6E9;padding:10px;border-radius:7px;gap:8px}.importHead31 h2{margin:0!important;font-size:19px}.importHead31 #miCancel19{margin:0!important;min-height:36px;padding:6px 12px}.ytRow31{display:flex;align-items:center;gap:8px}.ytRow31 input{flex:1;min-width:0}.ytRow31 button{background:transparent;padding:0;min-width:48px}.ytRow31 svg{width:48px;height:40px}.storageMore31{font-size:12px;margin:4px 0}.storageMore31 summary{cursor:pointer;color:#075DA5}#ytDialog29 #miLast19{width:100%;text-align:left;background:#E7EFF7;color:#06243F}#unified30{margin-top:4px;padding-top:4px}#ytDialog29 #ytRecent29{max-height:42dvh}`;document.head.append(css31);
 $('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.31\nParent: V1.30\nCompact import and playback separation.');$('versionLabel').textContent='Foundation V1.31';
 
+
+// V1.31.1: direct import, nested cancellation, workspace alignment.
+miFile19.textContent='Import…';
+miFile19.onclick=()=>{closeImportMenu29();const t=targetActive29();if(t)openUnified30(t,'media');};
+sub22.hidden=true;
+const cancelBefore311=$('cancelBrowser').onclick;
+$('cancelBrowser').onclick=()=>{
+ if((browserMode==='import'||intent==='import19')&&mi19?.unified30){
+  if(busy)return;
+  miRestore19();miSelected19.clear();
+  if(!miDlg19.open)miDlg19.showModal();
+  $('miLast19').focus();return;
+ }
+ return cancelBefore311();
+};
+// Move the existing title and path control, preserving their event handlers.
+$('previewIndicator').before(titleWrap118);
+titleWrap118.id='menuProject311';
+const workspace311=$('workspace'), bins311=$('bin112Workspace');
+workspace311.prepend(bins311);
+const css311=document.createElement('style');css311.textContent=`
+#menuProject311{min-width:0;flex:0 1 auto;gap:4px;margin-left:5px;padding-left:8px;border-left:1px solid #439DD8;color:white}
+#menuProject311 #projectTitle{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:white}
+#menuProject311 #projectTitlePath118{flex:none;color:#FFE58A;background:transparent;padding:4px;min-width:28px;min-height:32px}
+#projectSummary{display:none}
+#workspace{padding-top:0;margin-top:0}
+#bin112Workspace{margin-top:0}
+@media(orientation:landscape){main{padding-top:50px}#workspace{padding-top:0}#discoveryStatus:not(:empty){position:relative;margin:0 0 6px}body:has(#workspace:not([hidden])) #discoveryStatus{display:none}}
+@media(orientation:portrait){#menuProject311{padding-left:4px;margin-left:0}#menuProject311 #projectTitle{font-size:12px}#universalMenu{gap:0}#universalMenu summary{padding-left:6px;padding-right:6px}#workspace{margin-top:8px}}
+`;document.head.append(css311);
+$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.31.1\nParent: V1.31\nDirect import, nested cancellation and workspace alignment.');
+$('versionLabel').textContent='Foundation V1.31.1';
 </script></body></html>
