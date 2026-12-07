@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Practice! 2.0 — Foundation V1.39.2</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Practice! 2.0 — Foundation V1.40.1</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#17243a;font:16px system-ui,sans-serif}main{max-width:720px;margin:16px auto;background:white;border-radius:14px;padding:20px}h1{margin:0}small{color:#52647b}button,input{font:inherit;border-radius:8px;padding:12px}button{background:#1764bb;border:0;color:white;cursor:pointer;min-height:44px}button:disabled{opacity:.45}input{border:1px solid #aab8c8;width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.full{width:100%;margin:8px 0}.folder{display:block;width:100%;text-align:left;background:#f0f4f9;color:#17243a;margin:5px 0}.secondary{background:#e4eaf2;color:#17243a}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f4f9;padding:12px;border-radius:8px;max-height:240px;overflow:auto}#path{overflow-wrap:anywhere;font-weight:600}#status{font-weight:600}section{border-top:1px solid #dbe3ed;margin-top:20px;padding-top:16px}label{display:block;margin:10px 0 6px} @media(max-width:740px){main{margin:8px;padding:16px}}
 
 .current-folder{background:#f0f4f9;border:1px solid #dbe3ed;border-radius:12px;padding:18px 12px;text-align:center;margin:12px 0}.current-folder svg{display:block;width:76px;height:60px;margin:0 auto 6px}.current-folder h2{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:4px 0;overflow-wrap:anywhere}.current-folder small{display:block}#path{font-size:13px;font-weight:400;color:#52647b;margin:8px 0 14px;overflow-wrap:anywhere}#select{white-space:normal;overflow-wrap:anywhere}
@@ -1352,7 +1352,7 @@ const mount40=mountPlayer20;mountPlayer20=async function(){const f=await mount40
 const project=d.getElementById('returnTile341'),bins=d.getElementById('binsTile39'),transport=row.querySelector('.practice-transport-bar');
 const bar=d.createElement('div');bar.id='transport40';row.append(bar);
 function put(node,label){if(!node)return;const button=node.matches('button')?node:node.querySelector('button');if(!button)return;const tile=d.createElement('div');tile.className='tile40';const cap=d.createElement('span');cap.textContent=label;tile.append(button,cap);bar.append(tile);}
-put(project,'Project');put(bins,'Bins');put(transport?.querySelector('[data-fn="loop"]'),'Loop');put(transport?.querySelector('[data-fn="play-pause"]'),'Play');for(const [key,label] of [['zoom-loop','Zoom Loop'],['fit-all','Fit All'],['zoom-out','Zoom −'],['zoom-in','Zoom +']])put(row.querySelector('[data-zoom="'+key+'"]'),label);
+put(project,'Project');put(bins,'Bins');put(transport?.querySelector('[data-fn="loop"]'),'Loop');put(transport?.querySelector('[data-fn="play-pause"]'),'Play');for(const [key,label] of [['zoom-loop','Zoom Loop'],['fit-all','Fit All'],['zoom-out','Zoom −'],['zoom-in','Zoom +']])put(key==='zoom-loop'?d.getElementById('zoom-loop'):row.querySelector('[data-zoom="'+key+'"]'),label);
 const pb=d.getElementById('returnBins331');if(pb){pb.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';pb.title='Project';pb.setAttribute('aria-label','Project');}
 const st=d.createElement('style');st.textContent=`
 html,body,body:not(.foundation-diagnostics),body.practice-integrated-preview:not(.foundation-diagnostics) .shell,body:not(.foundation-diagnostics) .shell{background:#000!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-height:0!important}
@@ -1383,4 +1383,40 @@ d.addEventListener('pointerdown',()=>{ $('bin112Context').hidden=true;},true);
 return f;};
 document.title='Practice! 2.0 — Foundation V1.40';$('versionLabel').textContent='Foundation V1.40';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40\nParent: V1.39.2\nEdge-to-edge UMP visual foundation.');
 
+
+// V1.40.1 — global shell and viewport-aware presentation only.
+const style401=document.createElement('style');style401.textContent=`
+html,body{margin:0!important;padding:0!important;}
+body #universalMenu{position:fixed!important;inset:0 0 auto 0!important;margin:0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;z-index:1000!important;overflow:visible!important}
+body #welcome:not([hidden]){inset:var(--menu40,40px) 0 0!important;margin:0!important;border-radius:0!important}
+body:not(.ump40):has(#workspace:not([hidden])):not(:has(#welcome:not([hidden]))) main{margin:0!important;padding-top:var(--menu40,40px)!important;padding-bottom:0!important;min-height:0!important}
+body:not(.ump40) #workspace{margin:0!important;padding:0!important}
+body:not(.ump40) #projectPanel{top:var(--menu40,40px)!important;bottom:0!important;margin:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding-top:0!important}
+#projectPanel .panelHeading,#bin112Workspace .bin112-heading{flex:0 0 auto!important;min-height:40px!important;box-sizing:border-box!important;margin:0!important;position:relative!important;top:auto!important;z-index:2!important}
+#projectPanel #bin112List{flex:1 1 auto;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+body:not(.ump40) #bin112Workspace:not([hidden]){margin:0!important;height:calc(100dvh - var(--menu40,40px))!important;min-height:0!important;max-height:calc(100dvh - var(--menu40,40px))!important;overflow:auto!important;align-items:stretch!important}
+#bin112Workspace .bin112-pane:not([hidden]){min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#bin112Workspace .bin112-body{flex:1 1 0!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+body.ump40 #projectPanel{visibility:hidden!important}
+body #bin112Context{z-index:1100!important}
+@media(orientation:portrait){body:not(.ump40) #projectPanel{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-height:30dvh!important}body:not(.ump40) #bin112Workspace:not([hidden]){height:calc(70dvh - var(--menu40,40px))!important;max-height:none!important}#bin112Workspace .bin112-pane:not([hidden]){min-height:120px!important}}
+`;document.head.append(style401);
+const mount401=mountPlayer20;mountPlayer20=async function(){const f=await mount401();if(f.practice401)return f;f.practice401=true;const d=f.contentDocument,w=f.contentWindow;const screen=d.getElementById('screen'),controls=d.getElementById('controls'),grid=d.getElementById('fixed37'),row=d.querySelector('.under-seek');if(!screen||!controls||!grid||!row)return f;
+const css=d.createElement('style');css.textContent=`
+body:not(.foundation-diagnostics) #controls #standard37{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;align-items:start!important;padding-top:3px!important}
+body:not(.foundation-diagnostics) #controls #standard37 .stdcell37:first-child{grid-column:2!important}
+body:not(.foundation-diagnostics) #controls #standard37 .stdcell37{min-width:0!important;width:100%!important}
+body:not(.foundation-diagnostics) #screen:not(:fullscreen){box-sizing:border-box!important;width:var(--screenWidth401,100%)!important;height:var(--screenHeight401,auto)!important;max-width:100%!important;max-height:none!important;margin:0 auto!important;padding:0!important;border:0!important;aspect-ratio:16/9!important;flex:none!important}
+body:not(.foundation-diagnostics) #screen > :is(#youtubeHost,.youtube-frame,iframe,video){margin:0!important;padding:0!important;border:0!important;max-width:100%!important;max-height:100%!important}
+body:not(.foundation-diagnostics) main.shell>section.panel:first-child{margin:0!important;padding:0!important;gap:0!important}
+body:not(.foundation-diagnostics) #controls:has(#fixed37.binOpen39){background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+#transport40 .tile40>button#zoom-loop{display:grid!important}
+#activeBin39 .binHead39{flex:none!important;position:relative!important;top:auto!important;overflow:hidden!important}
+#activeBin39 .binScroll40{overflow:auto!important;min-height:0!important;flex:1 1 0!important}
+`;d.head.append(css);
+let pending=false;function fit(){pending=false;if(d.fullscreenElement)return;const portrait=w.matchMedia('(orientation:portrait) and (pointer:coarse)').matches;const vw=d.documentElement.clientWidth;const vh=d.documentElement.clientHeight;const sr=screen.getBoundingClientRect();const cr=controls.getBoundingClientRect();const video=d.getElementById('video');const isVideo=d.body.classList.contains('youtube-mode')||(video&&!video.classList.contains('hidden')&&!video.hidden&&w.getComputedStyle(video).display!=='none');
+if(!vw||!vh)return;let width=vw,height=vw*9/16;if(!portrait){const used=Math.max(0,cr.bottom-sr.bottom)+Math.max(0,sr.top);const room=Math.max(0,vh-used-2);height=Math.max(0,Math.min(height,room));width=isVideo?height*16/9:vw;if(!isVideo)height=Math.max(0,Math.min(room,vw*9/16));}else if(!isVideo){height=Math.min(height,Math.max(0,vh-(cr.bottom-sr.bottom)-sr.top-2));}
+for(const [k,v] of [['--screenWidth401',width],['--screenHeight401',height]]){const value=Math.round(v*10)/10+'px';if(screen.style.getPropertyValue(k)!==value)screen.style.setProperty(k,value);}}
+function schedule(){if(!pending){pending=true;w.requestAnimationFrame(fit);}}w.addEventListener('resize',schedule);d.addEventListener('fullscreenchange',schedule);if(w.ResizeObserver){const ro=new w.ResizeObserver(schedule);for(const e of [controls,row,d.getElementById('video-wave-panel'),d.getElementById('yt-wave-panel')])if(e)ro.observe(e);}new w.MutationObserver(schedule).observe(d.body,{attributes:true,attributeFilter:['class']});const video=d.getElementById('video');if(video)new w.MutationObserver(schedule).observe(video,{attributes:true,attributeFilter:['class','hidden']});schedule();return f;};
+document.title='Practice! 2.0 — Foundation V1.40.1';$('versionLabel').textContent='Foundation V1.40.1';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.1\nParent: V1.40\nViewport-aware layout and aligned controls.');
 </script></body></html>
