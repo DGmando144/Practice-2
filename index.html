@@ -1623,4 +1623,76 @@ const fxRestoreBtn=button34('Restore Media Folders',fxRestoreDialog);$('fileImpo
 const fxInfoBase=info362;info362=function(b,x){fxInfoBase(b,x);if(x.source?.provider==='local'&&!fxMeta(x.source)){const btn=button34('Register Containing Folder',async()=>{try{const owner=active,s=x.source,h=await handleGet(s.fileHandleKey);if(!h)throw Error('Relink the original media first.');const root=await showDirectoryPicker({mode:'read',startIn:h,id:'practice-media-folder'});const parts=await root.resolve(h);if(!parts?.length||parts.at(-1)!==s.filename)throw Error('The selected folder does not contain this exact file.');const f=await h.getFile(),key=await fxRegister(root);if(active!==owner||x.source!==s||!b.items.includes(x))throw Error('Clip changed.');x.source={...s,root:key,rootName:root.name,id:'local:'+encodeURIComponent(JSON.stringify(parts)),chain:parts.slice(0,-1).map(name=>({name})),mediaFolder:{key,name:root.name,parts},lastModified:f.lastModified};bin112Changed();info362(b,x);notify363('Folder registered. Save project to retain path.');}catch(e){if(e.name!=='AbortError')notify363(e.message);}});dialog362.append(btn);}};
 document.title='Practice! 2.0 — Foundation V1.41 Folder Experiment 1';$('versionLabel').textContent='Foundation V1.41 Folder Experiment 1';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41 Folder Experiment 1\nParent: V1.41\nExperimental folder-first media import, portable relative paths and authorized folder restoration.');
 
+// Folder Experiment 2 — read-only availability polling. No restoration or permission requests here.
+const poll2Status=new WeakMap();
+let poll2Epoch=0,poll2Timer=null;
+const poll2Result=(state,detail)=>({state,detail});
+async function poll2Handle(h){
+ if(!h)return poll2Result('offline','Media link unavailable on this browser');
+ if(h.kind!=='file')return poll2Result('offline','Stored reference is not a file');
+ if(await h.queryPermission({mode:'read'})!=='granted')return poll2Result('unknown','Permission required — access not verified');
+ await h.getFile();
+ return poll2Result('online','Media access verified');
+}
+async function poll2Probe(x){
+ const s=x.source||{};
+ if(s.provider!=='local')return poll2Result('unknown','Online source — not checked by local media polling');
+ try{
+  if(s.sessionId&&miSession20.has(s.sessionId))return poll2Result('online','Media available in this session');
+  if(s.fileHandleKey){
+   const h=miHandles20.get(s.fileHandleKey)||await handleGet(s.fileHandleKey);
+   if(h)return await poll2Handle(h);
+   return poll2Result('offline','Media link not registered on this browser');
+  }
+  if(s.root&&typeof s.id==='string'&&s.id.startsWith('local:')){
+   const parts=JSON.parse(decodeURIComponent(s.id.slice(6)));
+   if(!Array.isArray(parts)||!parts.length||!parts.every(fxPart))return poll2Result('unknown','Invalid saved relative path — access not verified');
+   const root=await handleGet(s.root);
+   if(!root||root.kind!=='directory')return poll2Result('offline','Media folder not registered on this browser');
+   if(await root.queryPermission({mode:'read'})!=='granted')return poll2Result('unknown','Folder permission required — access not verified');
+   const h=await fxGetFile(root,parts);await h.getFile();
+   return poll2Result('online','Media access verified through saved folder');
+  }
+  return poll2Result('offline','Media link unavailable on this browser');
+ }catch(e){
+  if(e?.name==='NotFoundError'||e?.name==='TypeMismatchError')return poll2Result('offline','Media file unavailable at its saved location');
+  if(e?.name==='NotAllowedError'||e?.name==='SecurityError')return poll2Result('unknown','Permission required — access not verified');
+  return poll2Result('unknown','Media access not verified: '+(e?.message||'Read check failed'));
+ }
+}
+function poll2Owner(){return active?JSON.stringify([active.id,active.root]):null;}
+function poll2Schedule(){
+ const epoch=++poll2Epoch,owner=poll2Owner();clearTimeout(poll2Timer);
+ if(!owner)return;
+ poll2Timer=setTimeout(()=>poll2Run(epoch,owner).catch(e=>console.warn('Media availability polling:',e)),0);
+}
+async function poll2Run(epoch,owner){
+ if(epoch!==poll2Epoch||owner!==poll2Owner()||!bin112Writable)return;
+ const clips=bin112State.bins.flatMap(b=>(b.items||[]).map(x=>({b,x,s:x.source})));
+ let changed=false;
+ for(const {b,x,s} of clips){
+  if(epoch!==poll2Epoch||owner!==poll2Owner())return;
+  const result=await poll2Probe(x);
+  if(epoch!==poll2Epoch||owner!==poll2Owner())return;
+  if(!bin112State.bins.includes(b)||!b.items.includes(x)||x.source!==s)continue;
+  // Non-local sources are intentionally not contacted or marked offline by this scan.
+  if(s?.provider!=='local')continue;
+  const old=poll2Status.get(x),key=key361(x),off=result.state==='offline';
+  if(!old||old.state!==result.state||old.detail!==result.detail||offline361.has(key)!==off)changed=true;
+  poll2Status.set(x,result);
+  if(off)offline361.add(key);else offline361.delete(key);
+ }
+ if(changed&&epoch===poll2Epoch&&owner===poll2Owner())bin112Render();
+}
+// Preserve Experiment 1's existing restoration flow; poll before and again after it.
+const poll2ActivateBase=activate;activate=function(...args){const result=poll2ActivateBase(...args);poll2Schedule();return result;};
+const poll2RestoreOnOpenBase=fxRestoreOnOpen;fxRestoreOnOpen=async function(owner){try{return await poll2RestoreOnOpenBase(owner);}finally{if(active===owner)poll2Schedule();}};
+const poll2CommitBase=miCommit19;miCommit19=function(...args){const result=poll2CommitBase(...args);poll2Schedule();return result;};
+const poll2RelinkBase=relink34;relink34=async function(...args){try{return await poll2RelinkBase(...args);}finally{poll2Schedule();}};
+const poll2RestoreBase=fxRestore;fxRestore=async function(...args){try{return await poll2RestoreBase(...args);}finally{poll2Schedule();}};
+// Reuse the existing offline artwork and click handlers. Unknown is not declared missing.
+const poll2DecorateBase=decorateOffline361;decorateOffline361=function(btn,b,x,go){poll2DecorateBase(btn,b,x,go);const r=poll2Status.get(x);if(!r)return;if(r.state==='unknown'){btn.title=r.detail;btn.setAttribute('aria-label',r.detail);}else if(r.state==='offline'&&offline361.has(key361(x))){btn.title=r.detail+' — Relink Media';btn.setAttribute('aria-label',btn.title);}else if(r.state==='online'&&!offline361.has(key361(x))){btn.title='Media access verified — Open in Unified Media Player';btn.setAttribute('aria-label',btn.title);}};
+const poll2InfoBase=info362;info362=function(b,x){poll2InfoBase(b,x);const r=poll2Status.get(x);if(!r)return;const dt=[...dialog362.querySelectorAll('dt')].find(e=>e.textContent==='Media status');if(dt?.nextElementSibling){dt.nextElementSibling.textContent=offline361.has(key361(x))?'Offline — '+r.detail:r.state==='online'?'Available — access verified':r.detail;}};
+document.title='Practice! 2.0 — Foundation V1.41 Folder Experiment 2';$('versionLabel').textContent='Foundation V1.41 Folder Experiment 2';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41 Folder Experiment 2\nParent: V1.41 Folder Experiment 1\nRead-only media availability polling.');
+
 </script></body></html>
