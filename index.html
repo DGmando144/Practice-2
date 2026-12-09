@@ -1823,4 +1823,44 @@ if(ios144Enabled){
 }
 
 document.title='Practice! 2.0 — Foundation V1.41.5';$('versionLabel').textContent='Foundation V1.41.5';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41.5\nParent: V1.41.4; protected baseline: Folder Experiment 2\nNative folder creation and readback; direct new-project saving.');
+
+// V1.41.5 OPFS Experiment 1: use real browser-private handles for project storage.
+// Native Windows code remains unchanged; no user-visible filesystem access is implied.
+if(ios144Enabled){
+ const opfsKey='local-root-opfs-experiment-1';
+ const opfsName='Browser Sandbox (OPFS)';
+ const opfsLive=()=>storageKind==='local'&&accountRoot===opfsKey;
+ const priorMeta=localMeta;
+ localMeta=async function(parts,h){const m=await priorMeta(parts,h);if(opfsLive()&&!parts.length)m.name=opfsName;return m;};
+ const priorAPI=localAPI;
+ localAPI=async function(url,opts={}){
+  if(opfsLive()&&opts.method==='POST'&&!(opts.headers?.['Content-Type']||'').startsWith('multipart/related')){
+   const m=JSON.parse(opts.body);if(m.mimeType===FOLDER&&localParts(m.parents?.[0]||'root').length)throw Error('This experiment supports top-level project folders only.');
+  }
+  return priorAPI(url,opts);
+ };
+ const oldConnect=connectLocal;
+ connectLocal=async function(key=null){
+  if(busy)return;
+  if(key&&key!==opfsKey){ios144Error(Error('This is a sandbox-only project experiment. Choose a new sandbox project folder instead of the remembered external location.'));return;}
+  try{
+   if(!navigator.storage?.getDirectory)throw Error('Browser-private storage is unavailable. Use the hosted HTTPS build in a supported browser.');
+   const h=await navigator.storage.getDirectory();
+   if(typeof FileSystemFileHandle==='undefined'||typeof FileSystemFileHandle.prototype.createWritable!=='function')throw Error('This browser does not expose asynchronous writable file handles for OPFS.');
+   rememberGoogle();storageKind='local';localRoot=h;localKey=accountRoot=opfsKey;localDisplay=opfsName;token='opfs-authorized';ios144Tree=null;resetNav();resetSearch(true);
+   safeStore('Practice2.lastLocalRoot',opfsKey);
+   if(intent==='projectloc'||intent==='media'){await chooseFolderBrowser(intent);return;}
+   await continueIntent();
+  }catch(e){ios144Error(e);}
+ };
+ $('localChoice').onclick=()=>connectLocal();
+ $('pmLocal').onclick=()=>{providerDialog('manager');connectLocal();};
+ // Never send a sandbox project to the older native-sharing save code: its root key
+ // deliberately differs from the native-files prefix, so existing writable code is used.
+ const priorProvider=providerDialog;
+ providerDialog=function(mode){priorProvider(mode);$('providerPrompt').textContent='Local uses browser-private storage for this experiment, not iCloud or Apple Files.';};
+}
+document.title='Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 1';
+$('versionLabel').textContent='Foundation V1.41.5 OPFS Experiment 1';
+$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 1\nParent: V1.41.5\nOn browsers without native writable directory selection, Local opens OPFS. Test projects only; storage is browser-private and not an iCloud backup.');
 </script></body></html>
