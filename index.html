@@ -1906,4 +1906,50 @@ document.title='Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 2';
 $('versionLabel').textContent='Foundation V1.41.5 OPFS Experiment 2';
 $('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 2\nParent: OPFS Experiment 1\nSandbox Storage Manager; explicit Project Location information controls.');
 
+// OPFS Experiment 3: read-only IndexedDB inspection; no storage writes or permission prompts.
+{
+ const menu=$('mediaPlayer21').parentElement;
+ const cmd=document.createElement('button');cmd.type='button';cmd.textContent='Inspect IndexedDB';cmd.id='opfs3InspectorCommand';menu.append(cmd);
+ const dlg=document.createElement('dialog');dlg.id='opfs3Inspector';
+ dlg.innerHTML=`<h2>IndexedDB Inspector</h2><p>Read-only developer tool. Inspects databases available to this browser and website. Does not read media contents or request permissions.</p><div class="idb3bar"><button data-action="refresh">Refresh</button><button data-action="copy">Copy Report</button><button data-action="export">Export Report</button><button data-action="done">Done</button></div><p id="idb3Status" role="status" aria-live="polite"></p><textarea id="idb3Report" readonly spellcheck="false" aria-label="IndexedDB inspection report"></textarea>`;document.body.append(dlg);
+ const style=document.createElement('style');style.textContent=`#opfs3Inspector{box-sizing:border-box;width:min(850px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;background:#202020!important;color:#f5f5f5!important;border:1px solid #888;border-radius:10px;padding:16px;font:14px system-ui,sans-serif}#opfs3Inspector h2{font-size:20px;color:white;margin:0 0 8px}#opfs3Inspector p{color:#eee!important;margin:8px 0}#opfs3Inspector .idb3bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#opfs3Inspector button{background:#eaf2fa!important;color:#10283e!important;border:1px solid #a2c6e9;border-radius:5px;padding:9px;min-height:38px}#opfs3Inspector button:disabled{opacity:.45}#idb3Report{box-sizing:border-box;width:100%;height:55dvh;background:#fafafa!important;color:#111!important;font:12px monospace;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text}`;document.head.append(style);
+ const report=dlg.querySelector('textarea'),status=dlg.querySelector('#idb3Status');let running=false;
+ const error=e=>({name:e?.name||'Error',message:e?.message||String(e)});
+ function openExisting(name){return new Promise((resolve,reject)=>{const req=indexedDB.open(name);let absent=false;req.onupgradeneeded=()=>{absent=true;req.transaction.abort();};req.onerror=()=>reject(absent?Error('Database does not exist; creation aborted.'):req.error);req.onsuccess=()=>resolve(req.result);req.onblocked=()=>reject(Error('Database open blocked.'));});}
+ function scan(db,name){return new Promise((resolve,reject)=>{const tx=db.transaction(name,'readonly'),store=tx.objectStore(name),rows=[];let total=null;const count=store.count();count.onsuccess=()=>total=count.result;const req=store.openCursor();req.onsuccess=()=>{const c=req.result;if(c&&rows.length<500){rows.push({key:c.key,value:c.value});if(rows.length<500)c.continue();}};tx.oncomplete=()=>resolve({rows,total,keyPath:store.keyPath,indexes:Array.from(store.indexNames)});tx.onabort=tx.onerror=()=>reject(tx.error||Error('Read-only transaction failed'));});}
+ async function describe(v,depth=0,seen=new WeakSet()){
+  if(v===null||typeof v!=='object')return {type:typeof v,value:typeof v==='string'?`[string, ${v.length} characters; content omitted]`:typeof v==='boolean'||typeof v==='number'?v:undefined};
+  if(seen.has(v))return {type:'circular/shared reference'};seen.add(v);
+  if((v.kind==='file'||v.kind==='directory')&&typeof v.isSameEntry==='function'){
+   const out={type:'FileSystemHandle',kind:v.kind,name:v.name,permission:{}};
+   for(const mode of ['read','readwrite']){try{out.permission[mode]=typeof v.queryPermission==='function'?await v.queryPermission({mode}):'API unavailable';}catch(e){out.permission[mode]=error(e);}}
+   // Read metadata only, and only if permission already granted (or OPFS handle).
+   if(v.kind==='file'&&out.permission.read==='granted'){try{const f=await v.getFile();out.file={name:f.name,size:f.size,lastModified:f.lastModified,type:f.type};}catch(e){out.fileError=error(e);}}
+   return out;
+  }
+  if(v instanceof File)return {type:'File',name:v.name,size:v.size,lastModified:v.lastModified,mime:v.type};
+  if(v instanceof Blob)return {type:'Blob',size:v.size,mime:v.type};
+  if(v instanceof ArrayBuffer||ArrayBuffer.isView(v))return {type:v.constructor.name,byteLength:v.byteLength};
+  if(v instanceof Date)return {type:'Date',value:v.toISOString()};
+  if(depth>=3)return {type:v.constructor?.name||'Object',fields:Object.keys(v).slice(0,40),note:'Depth limit'};
+  if(v instanceof Map||v instanceof Set)return {type:v.constructor.name,size:v.size,note:'Contents omitted'};
+  const fields={};for(const k of Object.keys(v).slice(0,40))fields[k]=await describe(v[k],depth+1,seen);return {type:Array.isArray(v)?'Array':v.constructor?.name||'Object',fields,omittedFields:Math.max(0,Object.keys(v).length-40)};
+ }
+ async function refresh(){if(running)return;running=true;for(const b of dlg.querySelectorAll('button'))b.disabled=true;status.textContent='Reading IndexedDB…';report.value='';const out={format:'Practice-IDB-inspection-v1',build:'V1.41.5 OPFS Experiment 3',time:new Date().toISOString(),origin:location.origin,readOnly:true,recordLimitPerStore:500,databases:[]};try{
+  let names;try{if(typeof indexedDB.databases!=='function')throw Error('Database enumeration API unavailable');names=await indexedDB.databases();out.discovery='Browser database enumeration';}catch(e){out.discovery='Known Practice database only; other databases may exist';out.discoveryError=error(e);names=[{name:'Practice2LocalHandles'}];}
+  for(const item of names){if(!item.name)continue;const d={name:item.name,version:item.version,stores:[]};out.databases.push(d);let db;try{db=await openExisting(item.name);d.version=db.version;for(const name of Array.from(db.objectStoreNames)){const st={name};d.stores.push(st);try{const r=await scan(db,name);st.recordCount=r.total;st.keyPath=r.keyPath;st.indexes=r.indexes;st.truncated=r.total>r.rows.length;st.records=[];for(const row of r.rows)st.records.push({key:row.key,value:await describe(row.value)});}catch(e){st.error=error(e);}}}catch(e){d.error=error(e);}finally{db?.close();}}
+  try{const h=await navigator.storage.getDirectory();out.opfsRoot={kind:h.kind,name:h.name,note:'Separate from IndexedDB; root handle obtained directly from storage API'};}catch(e){out.opfsRoot={error:error(e)};}
+  status.textContent='Inspection complete. Copy Report and paste into ChatGPT. Strings inside stored values and media contents are omitted.';
+ }catch(e){out.error=error(e);status.textContent='Inspection incomplete: '+out.error.message;}finally{report.value=JSON.stringify(out,null,2);running=false;for(const b of dlg.querySelectorAll('button'))b.disabled=false;}}
+ cmd.onclick=()=>{cmd.closest('details').open=false;if(busy||browserMode)return;dlg.showModal();refresh();};
+ dlg.addEventListener('cancel',e=>{if(running)e.preventDefault();});
+ dlg.querySelector('[data-action=refresh]').onclick=refresh;
+ dlg.querySelector('[data-action=done]').onclick=()=>dlg.close();
+ dlg.querySelector('[data-action=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';}catch{report.focus();report.select();status.textContent='Clipboard unavailable. Copy selected report manually.';}};
+ dlg.querySelector('[data-action=export]').onclick=async()=>{try{const f=new File([report.value],'Practice_IndexedDB_Report.json',{type:'application/json'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){await navigator.share({files:[f]});status.textContent='Share sheet completed. Verify destination.';}else{const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Download requested.';}}catch(e){status.textContent=e.message;}};
+}
+document.title='Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 3';
+$('versionLabel').textContent='Foundation V1.41.5 OPFS Experiment 3';
+$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.41.5 OPFS Experiment 3\nParent: OPFS Experiment 2\nRead-only IndexedDB Inspector.');
+
 </script></body></html>
