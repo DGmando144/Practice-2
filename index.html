@@ -1796,4 +1796,87 @@ loadJournal().catch(()=>notice('Recovery storage unavailable. Project deletion w
 drawManager();sync();document.title='Practice! 2.0 — Foundation V1.40.19';$('versionLabel').textContent='Foundation V1.40.19';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.19\nParent: V1.40.18\nProject Manager presentation and recoverable project deletion. Bundle and additional context commands reserved.');
 })();
 
+// V1.40.19.1 — menu consolidation and authorized startup reconciliation.
+(()=>{
+const nav=$('universalMenu'), file=$('fileCommands'), manager=$('welcome'), toolbar=manager.querySelector('.pm-toolbar'), listEl=$('pmProjects');
+const refreshButton=[...toolbar.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Refresh projects');
+const originalGlobalSearch=global36.onclick, oldOpen=$('welcomeOpen').onclick;
+const css=document.createElement('style');css.textContent=`
+body #welcome .pm-toolbar{display:none!important}
+body #universalMenu .pmSub4191{position:absolute;display:grid;gap:2px;min-width:205px;width:max-content;max-width:calc(100vw - 16px);padding:5px;background:#000!important;border:1px solid #484848;border-radius:3px;box-shadow:0 5px 15px #0008;z-index:260;box-sizing:border-box}
+body #universalMenu .pmSub4191[hidden],body #universalMenu button[hidden]{display:none!important}
+body #universalMenu .pmSub4191 button{white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body #universalMenu .pmSub4191 hr{width:100%;border:0;border-top:1px solid #484848;margin:3px 0}
+body #universalMenu .pmCascade4191{display:flex;align-items:center;gap:8px;text-align:left}
+body #universalMenu .pmCascade4191 .arrow403{margin-left:auto!important}
+body #universalMenu .pmCascade4191[aria-expanded=true]{background:#404040!important}
+body #welcome .pmUnverified4191{color:#ccc;font-size:10px;margin-left:5px;flex:none;white-space:nowrap}
+body #welcome #welcomeNotice{padding:3px 8px;margin:0;font-size:12px}
+body #welcome #welcomeNotice:empty{display:none!important}
+@media(max-width:660px){body #universalMenu .pmSub4191{position:static;box-shadow:none;min-width:0;width:auto;margin-left:10px;border-left:1px solid #777;border-right:0;border-top:0;border-bottom:0;padding:2px 0 2px 5px}body #universalMenu #fileCommands{max-height:calc(100dvh - 48px);overflow:auto!important;min-width:200px}}
+`;document.head.append(css);
+const originalButtons=[...file.children];
+const submenus=[];
+function closeFrom(depth=0){for(const s of submenus)if(s.depth>=depth){s.panel.hidden=true;s.button.setAttribute('aria-expanded','false');}}
+function labelButton(b,label){b.textContent=label;decorate36(b.parentElement||file);}
+function leaf(label,handler,disabled=false){const b=button34(label,handler,disabled);b.type='button';return b;}
+function proxy(label,target){const b=leaf(label,()=>target.click());b._pmTarget=target;return b;}
+function divider(parent){parent.append(document.createElement('hr'));}
+function submenu(parent,label,depth=0){const b=leaf(label,()=>{});b.className='menuStyled36 pmCascade4191';b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');b.innerHTML=svg36('folder');b.append(document.createTextNode(label));const a=document.createElement('span');a.className='arrow403';a.textContent='›';b.append(a);const p=document.createElement('div');p.className='pmSub4191';p.hidden=true;p.setAttribute('role','group');p.setAttribute('aria-label',label);parent.append(b,p);submenus.push({button:b,panel:p,depth});b.onclick=e=>{e.stopPropagation();const next=p.hidden;closeFrom(depth);if(!next)return;sub22.hidden=true;p.hidden=false;b.setAttribute('aria-expanded','true');if(innerWidth>660){const r=b.getBoundingClientRect(),pr=file.getBoundingClientRect();p.style.left=(r.right+p.offsetWidth<=innerWidth-6?r.right-pr.left:Math.max(6-pr.left,innerWidth-pr.left-p.offsetWidth-6))+'px';p.style.top=Math.max(0,Math.min(r.top-pr.top,innerHeight-pr.top-p.offsetHeight-6))+'px';// Nested panel coordinates use the nearest positioned parent.
+if(parent!==file){const pp=parent.getBoundingClientRect();p.style.left=(r.right+p.offsetWidth<=innerWidth-6?r.right-pp.left:Math.max(6-pp.left,innerWidth-pp.left-p.offsetWidth-6))+'px';p.style.top=Math.max(0,Math.min(r.top-pp.top,innerHeight-pp.top-p.offsetHeight-6))+'px';}}};return p;}
+const project=submenu(file,'Project'),folder=submenu(file,'Project Folder'),bundle=submenu(file,'Bundle');
+// Move the original controls, retaining all IDs, listeners and disabled-state updates.
+project.append($('fileNew'),$('welcomeOpen'),$('fileLast'));divider(project);project.append($('saveProject'),$('saveAs'),$('closeProject'));
+const returnProject=leaf('Return to Project',()=>$('managerCancel35').click());project.append(returnProject);divider(project);
+const transfer=submenu(project,'Import / Export',1);transfer.append(leaf('Import Project…',()=>{},true),leaf('Export Project…',()=>{},true));
+const chooseFolder=proxy('Change Project Folder…',$('splashSelectFolder')),createFolder=proxy('Create Project Folder…',$('splashCreateFolder')),folderInfo=proxy('Project Folder Information',$('pmFolderInfo419'));folder.append(createFolder,chooseFolder,folderInfo);
+bundle.append(leaf('Import Bundle…',()=>{},true),leaf('Export Bundle…',()=>{},true));
+for(const el of originalButtons){if(el.tagName==='HR')el.hidden=true;else if(el.id==='welcomeNew')el.hidden=true;else if(el.id==='exitCommand'){file.append(el);el.textContent='Exit Practice!';}}
+// Keep existing media import (clip/YouTube) and other inherited commands intact.
+if(miFile19.parentElement===file){file.append(miFile19,sub22);}
+file.append($('exitCommand'));divider(file);file.insertBefore(file.lastChild,$('exitCommand'));
+const view=[...nav.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent.trim()==='View').querySelector('.menuCommands');
+const tools=[...nav.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent.trim()==='Tools').querySelector('.menuCommands');
+const refreshMenu=proxy('Refresh Projects',refreshButton),searchMenu=proxy('Search Projects',$('pmSearchToggle'));
+view.prepend(refreshMenu,searchMenu);
+const connectMenu=proxy('Connect to Google Drive',$('driveRefresh18'));
+const localMenu=proxy('Connect to Local Storage',$('pmLocal'));
+tools.prepend(connectMenu,localMenu);
+const oldDrive=$('driveCommand');const legacyRefresh=$('refreshKnown116');
+const action=$('splashOpen');
+$('welcomeOpen').onclick=()=>{if(screen==='welcome'){if(pmSelected)action.click();else if(active)$('managerCancel35').click();else $('welcomeNotice').textContent='Select a project in the list, or choose New Project.';}else managerView();};
+// In Project Manager, search is the existing list filter; inside projects it is the existing global search.
+global36.onclick=e=>screen==='welcome'?$('pmSearchToggle').click():originalGlobalSearch.call(global36,e);
+function menuState(){const pm=screen==='welcome';returnProject.hidden=!(pm&&active);returnProject.disabled=busy;refreshMenu.hidden=searchMenu.hidden=connectMenu.hidden=localMenu.hidden=!pm;oldDrive.hidden=pm;legacyRefresh.hidden=pm;miFile19.hidden=pm;for(const b of originalButtons)if(b.id==='relinkAllMedia413'||b.textContent.trim()==='Close Media')b.hidden=pm;for(const b of [refreshMenu,searchMenu,connectMenu,localMenu,chooseFolder,createFolder,folderInfo])b.disabled=!!b._pmTarget?.disabled||busy;folderInfo.disabled=!pm||busy;chooseFolder.disabled=!pm||busy;createFolder.disabled=!pm||busy;}
+const wizardBefore=wizardSync;wizardSync=function(){wizardBefore();menuState();};
+$('fileMenu').addEventListener('toggle',()=>{if(!$('fileMenu').open)closeFrom();else menuState();});
+miFile19.addEventListener('click',()=>closeFrom());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fileMenu').open){closeFrom();$('fileMenu').open=false;}});
+for(const r of [file,view,tools])decorate36(r);
+// Session-aware refresh: no automatic OAuth, no permission request on startup.
+const notice=$('welcomeNotice');let autoRunning=false,autoAgain=false,autoScheduled=false;
+function scope(){if(scope117?.chain?.length)return scope117; if(managerChain?.length&&managerRoot)return {root:managerRoot,provider:storageKind,chain:managerChain};return null;}
+function usable(s){return !!s&&!!token&&s.root===accountRoot&&s.provider===storageKind&&(s.provider==='local'||(s.provider==='google'&&googleLive18()));}
+function currentScope(s){const c=scope();return c&&c.root===s.root&&c.provider===s.provider&&c.chain.at(-1).id===s.chain.at(-1).id;}
+function unverify(){pmRows=pmRows.map(r=>({...r,verified:false}));}
+const drawBefore=drawManager;drawManager=function(){drawBefore();if(screen!=='welcome')return;for(const tr of listEl.querySelectorAll('tbody tr')){const r=pmRows.find(x=>tr.dataset.projectKey===x.root+':'+x.id);if(!r||r.verified)continue;const w=tr.querySelector('.pmName419');if(w){const mark=document.createElement('small');mark.className='pmUnverified4191';mark.textContent='?';mark.title='Remembered project — availability not verified';mark.setAttribute('aria-label','Unverified project');w.append(mark);}}};
+populateManager=async function(chain=managerChain||defaultFolder()){
+if(!chain?.length||!token||!accountRoot)return;const root=accountRoot,provider=storageKind,session=token,epoch=++pmEpoch;const s={root,provider,chain:copyChain(chain)};
+const valid=()=>epoch===pmEpoch&&token===session&&accountRoot===root&&storageKind===provider;
+unverify();drawManager();notice.textContent='Checking project folder…';
+try{const f=await meta(chain.at(-1).id);if(!valid())return;if(f.trashed||f.mimeType!==FOLDER)throw Error('Project folder unavailable. Choose another location.');const c=await actualChain(f.id);if(!valid())return;if(provider==='local')c[0].name=localDisplay;const files=(await list(f.id,true)).filter(isProject);if(!valid())return;setManagerFolder(c);pmRows=files.map(f=>({...f,root,provider,chain:copyChain(c),verified:true}));catalogFolder(c,pmRows);pmRows=unifiedRows(pmRows);if(pmSelected)pmSelected=pmRows.find(r=>r.root===pmSelected.root&&r.id===pmSelected.id&&r.provider===pmSelected.provider)||null;safeStore('Practice2.projectListCache.v1',{root,provider,chain:c,files:files.map(f=>({id:f.id,name:f.name,modifiedTime:f.modifiedTime,createdTime:f.createdTime}))});notice.textContent='';drawManager();}catch(e){if(valid()){unverify();drawManager();notice.textContent='Project list unverified: '+e.message;}}};
+async function autoRefresh(){if(screen!=='welcome'||busy||browserMode||intent)return;if(autoRunning){autoAgain=true;return;}autoRunning=true;try{const s=scope();if(!s){unverify();drawManager();if(pmRows.length)notice.textContent='Remembered projects — choose a Project Folder to verify.';return;}
+if(!usable(s)&&s.provider==='local'&&!PREVIEW&&!active){let h;try{h=await handleGet(s.root);if(h&&await h.queryPermission({mode:'readwrite'})==='granted'&&screen==='welcome'&&!busy&&!intent&&!browserMode&&currentScope(s)){rememberGoogle();storageKind='local';localRoot=h;localKey=accountRoot=s.root;localDisplay=h.name;token='local-authorized';resetNav();resetSearch(true);}}catch{}}
+if(screen!=='welcome'||busy||intent||browserMode||!currentScope(s))return;
+if(usable(s)){await populateManager(s.chain);}else{unverify();drawManager();notice.textContent=pmRows.length?'Remembered projects — availability not verified. Connect to the selected storage to refresh.':'Connect to the selected storage to verify the Project Folder.';}
+}finally{autoRunning=false;if(autoAgain){autoAgain=false;scheduleRefresh();}}}
+function scheduleRefresh(){if(autoScheduled)return;autoScheduled=true;setTimeout(()=>{autoScheduled=false;autoRefresh().catch(e=>{notice.textContent='Project list unverified: '+e.message;});},0);}
+const screenBefore=setScreen;setScreen=function(next){screenBefore(next);menuState();if(next==='welcome')scheduleRefresh();};
+const connectBefore=continueIntent;continueIntent=async function(){const mode=intent;const result=await connectBefore();if(screen==='welcome'&&['connect117','manager','browse','find','change'].includes(mode))scheduleRefresh();return result;};
+if(refreshButton)refreshButton.onclick=()=>{if(busy)return;scheduleRefresh();};
+// Explicit connect with already valid Google session can also refresh the selected folder.
+const driveBefore=$('driveRefresh18').onclick;$('driveRefresh18').onclick=function(e){const s=scope();if(usable(s)&&s.provider==='google'){scheduleRefresh();return;}return driveBefore.call(this,e);};
+menuState();scheduleRefresh();document.title='Practice! 2.0 — Foundation V1.40.19.1';$('versionLabel').textContent='Foundation V1.40.19.1';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.19.1\nParent: V1.40.19\nUniversal Menu Bar consolidation and authorized project-list reconciliation.');
+})();
+
 </script></body></html>
