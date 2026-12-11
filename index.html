@@ -1816,6 +1816,7 @@ body #welcome #welcomeNotice:empty{display:none!important}
 @media(max-width:660px){body #universalMenu .pmSub4191{position:static;box-shadow:none;min-width:0;width:auto;margin-left:10px;border-left:1px solid #777;border-right:0;border-top:0;border-bottom:0;padding:2px 0 2px 5px}body #universalMenu #fileCommands{max-height:calc(100dvh - 48px);overflow:auto!important;min-width:200px}}
 `;document.head.append(css);
 const originalButtons=[...file.children];
+const originalHidden=new Map(originalButtons.map(b=>[b,b.hidden]));
 const submenus=[];
 function closeFrom(depth=0){for(const s of submenus)if(s.depth>=depth){s.panel.hidden=true;s.button.setAttribute('aria-expanded','false');}}
 function labelButton(b,label){b.textContent=label;decorate36(b.parentElement||file);}
@@ -1827,7 +1828,8 @@ if(parent!==file){const pp=parent.getBoundingClientRect();p.style.left=(r.right+
 const project=submenu(file,'Project'),folder=submenu(file,'Project Folder'),bundle=submenu(file,'Bundle');
 // Move the original controls, retaining all IDs, listeners and disabled-state updates.
 project.append($('fileNew'),$('welcomeOpen'),$('fileLast'));divider(project);project.append($('saveProject'),$('saveAs'),$('closeProject'));
-const returnProject=leaf('Return to Project',()=>$('managerCancel35').click());project.append(returnProject);divider(project);
+const returnProject=leaf('Return to Project',()=>returnLiveProject(),true);returnProject.insertAdjacentHTML('afterbegin',svg36('exit'));returnProject.classList.add('menuStyled36');
+const returnDivider=document.createElement('hr');file.prepend(returnProject,returnDivider);divider(project);
 const transfer=submenu(project,'Import / Export',1);transfer.append(leaf('Import Project…',()=>{},true),leaf('Export Project…',()=>{},true));
 const chooseFolder=proxy('Change Project Folder…',$('splashSelectFolder')),createFolder=proxy('Create Project Folder…',$('splashCreateFolder')),folderInfo=proxy('Project Folder Information',$('pmFolderInfo419'));folder.append(createFolder,chooseFolder,folderInfo);
 bundle.append(leaf('Import Bundle…',()=>{},true),leaf('Export Bundle…',()=>{},true));
@@ -1835,6 +1837,29 @@ for(const el of originalButtons){if(el.tagName==='HR')el.hidden=true;else if(el.
 // Keep existing media import (clip/YouTube) and other inherited commands intact.
 if(miFile19.parentElement===file){file.append(miFile19,sub22);}
 file.append($('exitCommand'));divider(file);file.insertBefore(file.lastChild,$('exitCommand'));
+// Keep the original command elements (including listeners and IDs) and switch their layout, not their implementation.
+const pmRoot=[...file.children],pmProject=[...project.children];
+let menuMode='';
+function layoutFile(pm){
+ const mode=pm?'manager':'workspace';if(menuMode===mode)return;closeFrom();sub22.hidden=true;
+ if(pm){project.replaceChildren(...pmProject);file.replaceChildren(...pmRoot);for(const b of originalButtons){if(b.parentElement===file&&b!==$('exitCommand'))b.hidden=true;else if(b.parentElement===project)b.hidden=false;}for(const b of pmRoot){if(b.tagName==='HR'&&!originalButtons.includes(b))b.hidden=false;}const exit=$('exitCommand');exit.textContent='Exit Practice!';exit.hidden=false;decorate36(file);}
+ else{file.replaceChildren(...originalButtons);for(const b of originalButtons)b.hidden=originalHidden.get(b);sub22.hidden=true;const exit=$('exitCommand');exit.textContent='Exit';decorate36(file);}
+ menuMode=mode;
+}
+// The manager is an overlay; the mounted workspace and player stay in memory.
+let parkedProject=null,skipWorkspaceRender=false;
+const renderWorkspace4192=bin112Render;bin112Render=function(...args){if(skipWorkspaceRender)return;return renderWorkspace4192(...args);};
+const oldManagerView=managerView;
+managerView=function(){if(busy)return;if(!active||screen!=='work')return oldManagerView();stopAuto();if(!managerContext)managerContext=snapshot();parkedProject=active;browserMode='';intent='';$('bin112Context').hidden=true;close36();setScreen('welcome');};
+$('welcomeNew').onclick=()=>managerView();
+function returnLiveProject(){if(!active||busy||screen!=='welcome')return; $('fileMenu').open=false;closeFrom();$('bin112Context').hidden=true;$('managerCancel35').click();}
+const oldOpenSelected4192=openSelected;openSelected=async function(){if(screen==='welcome'&&active&&pmSelected&&pmSelected.root===active.root&&pmSelected.id===active.id){returnLiveProject();return;}return oldOpenSelected4192();};
+const overlay4192=document.createElement('style');overlay4192.textContent=`body.pmOverlay4192 #welcome:not([hidden]){inset:var(--pmMenuHeight4192,40px) 0 0!important;z-index:220!important}body.pmOverlay4192.ump40 #welcome:not([hidden]){z-index:950!important}body.pmOverlay4192 #menuProject311,body.pmOverlay4192 #activeClip133{display:none!important}body.pmOverlay4192 #workspace{pointer-events:none!important}body.pmOverlay4192 #umpMount20{pointer-events:none!important}body #universalMenu #fileCommands>[hidden]{display:none!important}`;document.head.append(overlay4192);
+function overlayState(){const pm=screen==='welcome';document.body.classList.toggle('pmOverlay4192',pm);const h=nav.getBoundingClientRect().bottom;if(h>0)document.body.style.setProperty('--pmMenuHeight4192',h+'px');$('workspace').inert=pm;panel20.inert=pm;}
+if(window.ResizeObserver)new ResizeObserver(overlayState).observe(nav);
+// Search stays in its original position, before the changing screen title.
+const pmTitle=$('pmTitle419');global36.after(pmTitle);
+
 const view=[...nav.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent.trim()==='View').querySelector('.menuCommands');
 const tools=[...nav.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent.trim()==='Tools').querySelector('.menuCommands');
 const refreshMenu=proxy('Refresh Projects',refreshButton),searchMenu=proxy('Search Projects',$('pmSearchToggle'));
@@ -1844,10 +1869,10 @@ const localMenu=proxy('Connect to Local Storage',$('pmLocal'));
 tools.prepend(connectMenu,localMenu);
 const oldDrive=$('driveCommand');const legacyRefresh=$('refreshKnown116');
 const action=$('splashOpen');
-$('welcomeOpen').onclick=()=>{if(screen==='welcome'){if(pmSelected)action.click();else if(active)$('managerCancel35').click();else $('welcomeNotice').textContent='Select a project in the list, or choose New Project.';}else managerView();};
+$('welcomeOpen').onclick=()=>{if(screen==='welcome'){if(pmSelected)action.click();else $('welcomeNotice').textContent='Select a project in the list, or choose New Project.';}else oldOpen();};
 // In Project Manager, search is the existing list filter; inside projects it is the existing global search.
 global36.onclick=e=>screen==='welcome'?$('pmSearchToggle').click():originalGlobalSearch.call(global36,e);
-function menuState(){const pm=screen==='welcome';returnProject.hidden=!(pm&&active);returnProject.disabled=busy;refreshMenu.hidden=searchMenu.hidden=connectMenu.hidden=localMenu.hidden=!pm;oldDrive.hidden=pm;legacyRefresh.hidden=pm;miFile19.hidden=pm;for(const b of originalButtons)if(b.id==='relinkAllMedia413'||b.textContent.trim()==='Close Media')b.hidden=pm;for(const b of [refreshMenu,searchMenu,connectMenu,localMenu,chooseFolder,createFolder,folderInfo])b.disabled=!!b._pmTarget?.disabled||busy;folderInfo.disabled=!pm||busy;chooseFolder.disabled=!pm||busy;createFolder.disabled=!pm||busy;}
+function menuState(){const pm=screen==='welcome';if(pm||screen==='work'||!menuMode)layoutFile(pm);returnProject.disabled=!active||busy||!pm;refreshMenu.hidden=searchMenu.hidden=connectMenu.hidden=localMenu.hidden=!pm;oldDrive.hidden=pm;legacyRefresh.hidden=pm;for(const b of [refreshMenu,searchMenu,connectMenu,localMenu,chooseFolder,createFolder,folderInfo])b.disabled=!!b._pmTarget?.disabled||busy;folderInfo.disabled=!pm||busy;chooseFolder.disabled=!pm||busy;createFolder.disabled=!pm||busy;overlayState();}
 const wizardBefore=wizardSync;wizardSync=function(){wizardBefore();menuState();};
 $('fileMenu').addEventListener('toggle',()=>{if(!$('fileMenu').open)closeFrom();else menuState();});
 miFile19.addEventListener('click',()=>closeFrom());
@@ -1871,12 +1896,12 @@ if(screen!=='welcome'||busy||intent||browserMode||!currentScope(s))return;
 if(usable(s)){await populateManager(s.chain);}else{unverify();drawManager();notice.textContent=pmRows.length?'Remembered projects — availability not verified. Connect to the selected storage to refresh.':'Connect to the selected storage to verify the Project Folder.';}
 }finally{autoRunning=false;if(autoAgain){autoAgain=false;scheduleRefresh();}}}
 function scheduleRefresh(){if(autoScheduled)return;autoScheduled=true;setTimeout(()=>{autoScheduled=false;autoRefresh().catch(e=>{notice.textContent='Project list unverified: '+e.message;});},0);}
-const screenBefore=setScreen;setScreen=function(next){screenBefore(next);menuState();if(next==='welcome')scheduleRefresh();};
+const screenBefore=setScreen;setScreen=function(next){const preserve=!!parkedProject&&active===parkedProject&&(next==='welcome'||next==='work');skipWorkspaceRender=preserve;try{screenBefore(next);}finally{skipWorkspaceRender=false;}menuState();if(next==='welcome')scheduleRefresh();if(next==='work'||!active)parkedProject=null;};
 const connectBefore=continueIntent;continueIntent=async function(){const mode=intent;const result=await connectBefore();if(screen==='welcome'&&['connect117','manager','browse','find','change'].includes(mode))scheduleRefresh();return result;};
 if(refreshButton)refreshButton.onclick=()=>{if(busy)return;scheduleRefresh();};
 // Explicit connect with already valid Google session can also refresh the selected folder.
 const driveBefore=$('driveRefresh18').onclick;$('driveRefresh18').onclick=function(e){const s=scope();if(usable(s)&&s.provider==='google'){scheduleRefresh();return;}return driveBefore.call(this,e);};
-menuState();scheduleRefresh();document.title='Practice! 2.0 — Foundation V1.40.19.1';$('versionLabel').textContent='Foundation V1.40.19.1';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.19.1\nParent: V1.40.19\nUniversal Menu Bar consolidation and authorized project-list reconciliation.');
+menuState();scheduleRefresh();document.title='Practice! 2.0 — Foundation V1.40.19.2';$('versionLabel').textContent='Foundation V1.40.19.2';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.19.2\nParent: V1.40.19.1\nSeparate Project Manager and project workspace File menus; return to live project.');
 })();
 
 </script></body></html>
