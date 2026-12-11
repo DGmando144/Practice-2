@@ -1975,4 +1975,15 @@ const wizBefore=wizardSync;wizardSync=function(){wizBefore();const on=!browser.h
 wizardSync();document.title='Practice! 2.0 — Foundation V1.40.20.1';$('versionLabel').textContent='Foundation V1.40.20.1';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.20.1\nParent: V1.40.20\nDedicated folder-creation navigator; begin at storage root; existing storage and authorization rules retained.');
 })();
 
+
+// V1.40.20.2 — Welcome coverage only. Full viewport mask, menu above mask.
+(function(){
+const st=document.createElement('style');st.id='welcome4202Coverage';st.textContent=`
+body #welcome420{inset:0!important;margin:0!important;padding-top:calc(var(--welcomeTop420,40px) + 24px)!important;z-index:1100!important;background:#141414!important}
+body:has(#welcome420:not([hidden])) #universalMenu{z-index:1200!important}
+@media(max-width:500px){body #welcome420{padding-top:calc(var(--welcomeTop420,40px) + 18px)!important}}
+`;document.head.append(st);
+document.title='Practice! 2.0 — Foundation V1.40.20.2';$('versionLabel').textContent='Foundation V1.40.20.2';$('aboutCommand').onclick=()=>alert('Practice! 2.0 — Foundation V1.40.20.2\nParent: V1.40.20.1\nWelcome coverage correction only. Storage rules unchanged.');
+})();
+
 </script></body></html>
